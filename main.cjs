@@ -27,7 +27,7 @@ function isShell(event) {
 function preferencesPath() { return join(app.getPath('userData'), 'player-settings.json'); }
 
 function windowState() {
-  return { maximized: window.isMaximized(), focused: window.isFocused() };
+  return { maximized: window.isMaximized(), focused: window.isFocused(), dark: nativeTheme.shouldUseDarkColors };
 }
 
 ipcMain.handle('window:state', event => isShell(event) ? windowState() : undefined);
@@ -104,8 +104,9 @@ function createWindow() {
     webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   const contents = window.webContents;
-  const updateWindowState = () => contents.send('window:state', windowState());
+  const updateWindowState = () => { if (!contents.isDestroyed()) contents.send('window:state', windowState()); };
   for (const event of ['focus', 'blur', 'maximize', 'unmaximize']) window.on(event, updateWindowState);
+  nativeTheme.on('updated', updateWindowState);
   contents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   contents.setWindowOpenHandler(({ url }) => {
     if (verificationSites.has(url.replace(/\/$/, ''))) void shell.openExternal(url);
@@ -116,7 +117,10 @@ function createWindow() {
     if (event.isMainFrame || !event.url.startsWith(origin + '/store-apps/yandex-music-95/')) event.preventDefault();
   });
   window.once('ready-to-show', () => window?.show());
-  window.on('closed', () => { window = undefined; });
+  window.on('closed', () => {
+    nativeTheme.off('updated', updateWindowState);
+    window = undefined;
+  });
   void window.loadURL(origin + '/');
 }
 

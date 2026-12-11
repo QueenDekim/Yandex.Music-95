@@ -4,6 +4,8 @@ const language = navigator.language.startsWith('ru') ? 'ru' : 'en';
 const desktop = window.musicDesktop;
 const systemColors = matchMedia('(prefers-color-scheme: dark)');
 let themeChoice = 'system';
+let nativeDark;
+let sendSettings = () => {};
 const controls = document.querySelectorAll('[data-window-action]');
 const maximize = document.querySelector('[data-window-action="maximize"]');
 const labels = language === 'ru'
@@ -26,12 +28,17 @@ function updateWindowState(state) {
   document.body.classList.toggle('maximized', state.maximized);
   document.body.classList.toggle('inactive', !state.focused);
   labelButton(maximize, state.maximized ? 'restore' : 'maximize');
+  if (nativeDark !== state.dark) {
+    nativeDark = state.dark;
+    updateTheme();
+    sendSettings();
+  }
 }
 
+const hostTheme = () => (nativeDark ?? systemColors.matches) ? 'dark' : 'light';
 function updateTheme(choice = themeChoice) {
   themeChoice = choice === 'light' || choice === 'dark' ? choice : 'system';
-  document.documentElement.dataset.theme = themeChoice === 'system'
-    ? (systemColors.matches ? 'dark' : 'light') : themeChoice;
+  document.documentElement.dataset.theme = themeChoice === 'system' ? hostTheme() : themeChoice;
 }
 
 document.documentElement.lang = language;
@@ -56,10 +63,10 @@ try {
       || event.data?.kind !== 'cld:connect' || event.data.key !== key || event.ports.length !== 1) return;
     window.removeEventListener('message', receive);
     const port = event.ports[0];
-    const sendSettings = () => port.postMessage({
-      kind: 'cld:settings', language, theme: systemColors.matches ? 'dark' : 'light', audio: { volume: 100, muted: false },
+    sendSettings = () => port.postMessage({
+      kind: 'cld:settings', language, theme: hostTheme(), audio: { volume: 100, muted: false },
     });
-    systemColors.addEventListener('change', sendSettings);
+    systemColors.addEventListener('change', () => { if (nativeDark === undefined) sendSettings(); });
     port.onmessage = async ({ data }) => {
       if (data?.kind === 'cld:ready') {
         sendSettings();
