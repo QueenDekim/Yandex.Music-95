@@ -114,6 +114,18 @@ jobs:
           "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "$apk"
           mkdir -p dist
           cp "$apk" "dist/Yandex-Music-95-$version-android.apk"
+      - name: Enable the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash android/smoke.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Yandex-Music-95-android

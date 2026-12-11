@@ -6,7 +6,7 @@ plugins {
 }
 
 def version = new JsonSlurper().parse(file('../../package.json')).version
-def versionParts = version.split('\.').collect { it.toInteger() }
+def versionParts = version.tokenize('.').collect { it.toInteger() }
 def keystore = System.getenv('Y95_ANDROID_KEYSTORE')
 
 android {
@@ -46,7 +46,7 @@ android {
 
 chaquopy {
     sourceSets {
-        main { srcDir "$buildDir/mobile-python" }
+        getByName('main') { srcDir "$buildDir/mobile-python" }
     }
     defaultConfig {
         version '3.12'
