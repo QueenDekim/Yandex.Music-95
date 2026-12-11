@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
+.gradle/
+android/local.properties
+*.p12
+*.jks

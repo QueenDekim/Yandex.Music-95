@@ -13,6 +13,7 @@ body {
     inset 2px 2px #dfdfdf, inset -2px -2px #808080;
   font: 12px Tahoma, 'MS Sans Serif', sans-serif;
 }
+.mobile-shell { grid-template-rows: minmax(0, 1fr); padding: 0; box-shadow: none; }
 
 .titlebar {
   display: flex;

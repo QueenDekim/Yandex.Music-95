@@ -11,11 +11,7 @@ from aiohttp import web
 from yandex_music_service import AUDIO_PATH, CAPABILITY, MusicSession, relay_audio
 
 
-async def main():
-    key = os.environ.pop('Y95_DESKTOP_KEY')
-    shell = Path(os.environ['Y95_DESKTOP_SHELL']).resolve()
-    player = Path(os.environ['Y95_DESKTOP_PLAYER']).resolve()
-    data = Path(os.environ['Y95_DESKTOP_DATA']).resolve()
+async def start(key, shell, player, data, mobile=False):
     manifest = json.loads((player / 'manifest.json').read_text(encoding='utf-8'))
     prefix = f"/store-apps/yandex-music-95/{manifest['version']}/"
     music = MusicSession(data / 'account.json')
@@ -45,9 +41,12 @@ async def main():
     async def shell_file(request):
         filename = request.path.lstrip('/') or 'index.html'
         filepath = player / 'icon.png' if filename == 'window-icon.png' else shell / filename
+        mobile_script = f' {origin}/mobile-bridge.js' if mobile else ''
+        if mobile and filename == 'index.html':
+            filepath = shell / 'mobile.html'
         return web.FileResponse(filepath, headers={
             'Content-Security-Policy': (
-                f"default-src 'none'; script-src {origin}/host.js; style-src {origin}/host.css;"
+                f"default-src 'none'; script-src {origin}/host.js{mobile_script}; style-src {origin}/host.css;"
                 f" img-src {origin}/window-icon.png;"
                 f" frame-src {origin}{prefix}; connect-src {origin}/player-path; object-src 'none';"
                 " base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
@@ -71,6 +70,8 @@ async def main():
     app = web.Application(client_max_size=16_384, middlewares=[local_only])
     for path in ('/', '/host.js', '/host.css', '/window-icon.png'):
         app.router.add_get(path, shell_file)
+    if mobile:
+        app.router.add_get('/mobile-bridge.js', shell_file)
     app.router.add_get('/player-path', lambda request: web.json_response(prefix + 'index.html'))
     app.router.add_get(prefix + '{name:.+}', asset)
     app.router.add_post('/music-command', command)
@@ -81,6 +82,16 @@ async def main():
     await site.start()
     host, port = runner.addresses[0]
     origin = f'http://{host}:{port}'
+    return runner, port
+
+
+async def main():
+    runner, port = await start(
+        os.environ.pop('Y95_DESKTOP_KEY'),
+        Path(os.environ['Y95_DESKTOP_SHELL']).resolve(),
+        Path(os.environ['Y95_DESKTOP_PLAYER']).resolve(),
+        Path(os.environ['Y95_DESKTOP_DATA']).resolve(),
+    )
     print(json.dumps({'port': port}), flush=True)
     try:
         await asyncio.to_thread(sys.stdin.buffer.read, 1)

@@ -193,6 +193,7 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
   const [muted, setMuted] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
+  const [showMobileLibrary, setShowMobileLibrary] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [wavePending, setWavePending] = useState(false);
   const [trackMenu, setTrackMenu] = useState<TrackMenu>();
@@ -306,6 +307,7 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
   }, [playing, overlap]);
 
   function navigate(destination: View) {
+    setShowMobileLibrary(false);
     setExpanded(false);
     setHistory(current => [...current, destination]);
   }
@@ -659,8 +661,8 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
     action();
   }
   return <>
-    <div className={showQueue ? "library queue-open" : "library"} hidden={expanded}>
-      <div className="music-sidebar">
+    <div className={`library${showQueue ? ' queue-open' : ''}${showMobileLibrary ? ' mobile-library-open' : ''}`} hidden={expanded}>
+      <div id="music-library" className="music-sidebar">
       <nav className="navigation" aria-label={t('Медиатека', 'Music library')}>
         <Button className="nav-item" aria-current={view.kind === 'home' ? 'page' : undefined}
           onClick={() => navigate({ kind: 'home' })}><MusicIcon name="home"/>{t('Главная', 'Home')}</Button>
@@ -696,6 +698,9 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
       </div>
       <div className="collection">
         <div className="toolbar">
+          <Button className="icon-only mobile-library-toggle" aria-label={t('Медиатека', 'Music library')}
+            aria-controls="music-library" aria-expanded={showMobileLibrary}
+            onClick={() => { setShowQueue(false); setShowMobileLibrary(value => !value); }}><MusicIcon name="menu"/></Button>
           <Button className="icon-only" aria-label={t('Назад', 'Back')} title={t('Назад', 'Back')} disabled={history.length < 2}
             onClick={() => setHistory(current => current.slice(0, -1))}><MusicIcon name="back"/></Button>
           <Input aria-label={t('Поиск треков и исполнителей', 'Search tracks and artists')} placeholder={t('Трек или исполнитель', 'Track or artist')}
@@ -885,7 +890,7 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
           onChange={event => { setMuted(false); setVolume(Number(event.currentTarget.value)); }}/>
         <Button aria-label={t('Очередь', 'Queue')} title={t('Очередь', 'Queue')} aria-expanded={showQueue}
           aria-controls={showQueue ? 'music-queue' : undefined}
-          onClick={() => { setExpanded(false); setShowQueue(value => expanded || !value); }}><MusicIcon name="queue"/></Button>
+          onClick={() => { setExpanded(false); setShowMobileLibrary(false); setShowQueue(value => expanded || !value); }}><MusicIcon name="queue"/></Button>
       </div>
     </div>
     <footer>
