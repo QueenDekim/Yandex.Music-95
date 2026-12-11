@@ -1,0 +1,59 @@
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-2025
+            artifact: windows-x64
+            files: dist/*.exe
+          - name: Linux x64
+            runner: ubuntu-24.04
+            artifact: linux-x64
+            files: dist/*.AppImage
+          - name: macOS Intel
+            runner: macos-15-intel
+            artifact: macos-x64
+            files: dist/*.dmg
+          - name: macOS Apple Silicon
+            runner: macos-15
+            artifact: macos-arm64
+            files: dist/*.dmg
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfuse2t64
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: npm run package
+        env:
+          Y95_PYTHON: python
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: npm run smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yandex-Music-95-${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

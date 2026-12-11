@@ -1,0 +1,11 @@
+{
+  "id": "yandex-music-95",
+  "name": "Yandex.Music ’95",
+  "description": "Listen to Yandex Music and browse your playlists, liked songs and saved albums in a retro player",
+  "version": "1.0.10",
+  "runtime": 2,
+  "categories": ["AudioVideo"],
+  "author": { "name": "QueenDekim", "url": "https://github.com/QueenDekim" },
+  "coauthors": [{ "name": "DimaMishchenko", "url": "https://github.com/DimaMishchenko" }],
+  "icon": "icon.png"
+}

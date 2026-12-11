@@ -1,0 +1,4 @@
+html, body { height: 100%; margin: 0; background: #c0c0c0; }
+iframe { border: 0; width: 100%; height: 100%; display: block; }
+#startup { margin: 0; padding: 12px; font: 14px sans-serif; }
+body:has(iframe) #startup { display: none; }

@@ -1,0 +1,43 @@
+{
+  "name": "yandex-music-95-desktop",
+  "productName": "Yandex.Music ’95",
+  "version": "1.0.10",
+  "private": true,
+  "description": "Standalone desktop edition of the CLD/OS music player",
+  "author": "QueenDekim",
+  "main": "main.cjs",
+  "repository": "https://github.com/QueenDekim/Yandex.Music-95.git",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "prepare:desktop": "npm run check && vite build && node build.mjs",
+    "start": "electron .",
+    "package": "npm run prepare:desktop && electron-builder --publish never",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "@react95/core": "10.4.8",
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.9.3",
+    "vite": "6.4.6"
+  },
+  "build": {
+    "appId": "org.cldos.yandexmusic95",
+    "artifactName": "Yandex-Music-95-${version}-${os}-${arch}.${ext}",
+    "icon": "player/installer-icon.png",
+    "directories": { "output": "dist" },
+    "files": ["main.cjs", "preload.cjs", "package.json"],
+    "extraResources": [
+      { "from": "build/player", "to": "player" },
+      { "from": "shell", "to": "desktop-shell" },
+      { "from": "build/helper", "to": "helper" }
+    ],
+    "win": { "target": "nsis" },
+    "linux": { "target": "AppImage", "category": "AudioVideo" },
+    "mac": { "target": "dmg", "category": "public.app-category.music" }
+  }
+}
