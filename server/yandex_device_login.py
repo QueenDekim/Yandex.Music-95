@@ -14,6 +14,7 @@ MUSIC_CLIENT = {
     'client_secret': '53bc75238f0c4d08a118e51fe9203300',
 }
 OAUTH = 'https://oauth.yandex.ru'
+MUSIC_SCOPES = 'music:content music:read music:write'
 PUBLIC_URLS = {'https://ya.ru/device', f'{OAUTH}/device', 'https://oauth.yandex.com/device'}
 
 
@@ -65,6 +66,7 @@ class DeviceLogin:
             'client_id': MUSIC_CLIENT['client_id'],
             'device_id': secrets.token_hex(16),
             'device_name': 'Yandex.Music 95',
+            'scope': MUSIC_SCOPES,
         })
         code, displayed, url = (reply.get(key) for key in ('device_code', 'user_code', 'verification_url'))
         if (not isinstance(code, str) or not 1 <= len(code) <= 1024 or not isinstance(displayed, str)

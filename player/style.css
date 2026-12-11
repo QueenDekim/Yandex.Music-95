@@ -9,6 +9,19 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: W95FA, 'MS Sans Serif', Tahoma, sans-serif; }
 .mixtape {
+  --material: var(--r95-color-material);
+  --surface: color-mix(in srgb, var(--r95-color-inputBackground) 87%, var(--material));
+  --ink: var(--r95-color-materialText);
+  --muted: color-mix(in srgb, var(--ink) 70%, var(--surface));
+  --panel: color-mix(in srgb, var(--material) 88%, var(--surface));
+  --stripe: color-mix(in srgb, var(--material) 24%, var(--surface));
+  --accent: var(--r95-color-anchor);
+  --selection: var(--r95-color-headerBackground);
+  --selection-ink: var(--r95-color-headerText);
+  --bevel-light: var(--r95-color-borderLightest);
+  --bevel-dark: var(--r95-color-borderDark);
+  --separator: color-mix(in srgb, var(--ink) 25%, var(--panel));
+  --error: #9c2018;
   height: 100dvh;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -67,7 +80,7 @@ body { margin: 0; font-family: W95FA, 'MS Sans Serif', Tahoma, sans-serif; }
   border: 2px solid;
   border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
 }
-.music-sidebar { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
+.music-sidebar { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; background: var(--panel); }
 .navigation { padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
 .sidebar-account {
   display: grid;
