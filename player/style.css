@@ -489,7 +489,7 @@ body { margin: 0; font-family: W95FA, 'MS Sans Serif', Tahoma, sans-serif; }
 }
 .device { grid-area: volume; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .device button { display: grid; place-items: center; min-width: 25px; min-height: 25px; padding: 2px; }
-.seek input, .device input { width: 100%; min-width: 0; }
+.seek input, .device input { width: 100%; min-width: 0; background: transparent; }
 .mixtape footer {
   display: flex;
   justify-content: space-between;
