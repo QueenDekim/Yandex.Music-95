@@ -35,7 +35,7 @@ async def main():
             'Access-Control-Allow-Origin': '*',
             'Content-Security-Policy': (
                 "default-src 'none'; script-src " + origin + prefix +
-                "; style-src " + origin + prefix + " 'unsafe-inline'; font-src " + origin + prefix +
+                "; style-src " + origin + prefix + " 'unsafe-inline'; font-src " + origin + prefix + " data:" +
                 "; img-src " + origin + prefix + " data: https://avatars.yandex.net https://avatars.mds.yandex.net"
                 " https://music-avatars.music.yandex.net https://raw.githubusercontent.com/fcensor-data/;"
                 " media-src " + origin + AUDIO_PATH + "; object-src 'none'; base-uri 'none'; form-action 'none';"
