@@ -529,14 +529,22 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
     setSaving(track.id);
     try {
       const { liked } = await music<{ liked: boolean }>('like', { track: track.id, liked: !track.liked });
-      setTracks(current => current.flatMap(item => item.id !== track.id ? [item]
-        : inView.current === destination && destination.kind === 'liked' && !liked ? [] : [{ ...item, liked }]));
-      if (inView.current === destination && destination.kind === 'liked' && !liked) {
-        setTotal(current => current === undefined ? current : Math.max(0, current - 1));
+      const update = (item: Track) => item.id === track.id ? { ...item, liked } : item;
+      const showingFavorites = inView.current === destination && destination.kind === 'liked';
+      setTracks(current => {
+        if (!showingFavorites) return current.map(update);
+        if (!liked) return current.filter(item => item.id !== track.id);
+        if (current.some(item => item.id === track.id)) return current.map(update);
+        return [update(track), ...current];
+      });
+      if (showingFavorites && liked !== track.liked) {
+        setTotal(current => current === undefined ? current : Math.max(0, current + (liked ? 1 : -1)));
       }
-      setSelected(current => current?.id === track.id ? { ...current, liked } : current);
-      setQueue(current => current.map(item => item.id === track.id ? { ...item, liked } : item));
-      originalQueue.current = originalQueue.current.map(item => item.id === track.id ? { ...item, liked } : item);
+      setSelected(current => current && update(current));
+      setQueue(current => current.map(update));
+      setHome(current => current && { ...current, recent: current.recent.map(update), recommended: current.recommended.map(update) });
+      originalQueue.current = originalQueue.current.map(update);
+      if (prepared.current?.track.id === track.id) prepared.current.track = update(prepared.current.track);
     } catch (error) { setNotice(problem(error)); }
     finally { setSaving(undefined); }
   }
@@ -618,6 +626,8 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
   const unavailable = !selected || opening;
   const error = notice || listError || connectionNotice;
   const transportLabel = playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play');
+  const favoriteLabel = selected?.liked ? t('Убрать из избранного', 'Remove from Liked Songs')
+    : t('Добавить в избранное', 'Add to Liked Songs');
   const repeatLabel = {
     off: t('Повтор выключен', 'Repeat off'), queue: t('Повтор плейлиста', 'Repeat playlist'),
     track: t('Повтор одного трека', 'Repeat one track'),
@@ -851,6 +861,11 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
               resetStandby();
               setRepeat(repeatModes[(repeatModes.indexOf(repeat) + 1) % repeatModes.length]);
             }}><MusicIcon name={repeat === 'track' ? 'repeatOne' : 'repeat'}/></Button>
+          <Button className="current-track-favorite" disabled={!selected || saving !== undefined}
+            aria-pressed={selected?.liked ?? false} aria-label={favoriteLabel} title={favoriteLabel}
+            onClick={() => { if (selected) void favorite(selected); }}>
+            <MusicIcon name="heart" filled={selected?.liked}/>
+          </Button>
       </div>
       <div className="seek"><span>{labelTime(position)}</span><Range aria-label={t('Позиция', 'Seek')} min={0} max={duration || 1} step={1}
           disabled={unavailable || !player.current?.getAttribute('src')} value={Math.min(duration, position)}
