@@ -7,5 +7,16 @@
     <link rel="stylesheet" href="/host.css">
     <script type="module" src="/host.js"></script>
   </head>
-  <body><p id="startup" role="status">Loading…</p></body>
+  <body>
+    <header class="titlebar">
+      <img class="titlebar-icon" src="/window-icon.png" alt="" draggable="false">
+      <span class="titlebar-title">Yandex.Music ’95</span>
+      <div class="window-controls">
+        <button type="button" data-window-action="minimize" aria-label="Minimize" title="Minimize"><span aria-hidden="true"></span></button>
+        <button type="button" data-window-action="maximize" aria-label="Maximize" title="Maximize"><span aria-hidden="true"></span></button>
+        <button type="button" data-window-action="close" aria-label="Close" title="Close"><span aria-hidden="true"></span></button>
+      </div>
+    </header>
+    <main id="player"><p id="startup" role="status">Loading…</p></main>
+  </body>
 </html>

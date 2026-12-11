@@ -44,9 +44,11 @@ async def main():
 
     async def shell_file(request):
         filename = request.path.lstrip('/') or 'index.html'
-        return web.FileResponse(shell / filename, headers={
+        filepath = player / 'icon.png' if filename == 'window-icon.png' else shell / filename
+        return web.FileResponse(filepath, headers={
             'Content-Security-Policy': (
                 f"default-src 'none'; script-src {origin}/host.js; style-src {origin}/host.css;"
+                f" img-src {origin}/window-icon.png;"
                 f" frame-src {origin}{prefix}; connect-src {origin}/player-path; object-src 'none';"
                 " base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
             'X-Content-Type-Options': 'nosniff',
@@ -67,7 +69,7 @@ async def main():
         return await relay_audio(request, url, music.audio_slots, lambda: music.audio_url(capability) == url)
 
     app = web.Application(client_max_size=16_384, middlewares=[local_only])
-    for path in ('/', '/host.js', '/host.css'):
+    for path in ('/', '/host.js', '/host.css', '/window-icon.png'):
         app.router.add_get(path, shell_file)
     app.router.add_get('/player-path', lambda request: web.json_response(prefix + 'index.html'))
     app.router.add_get(prefix + '{name:.+}', asset)

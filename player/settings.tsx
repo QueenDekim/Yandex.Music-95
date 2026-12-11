@@ -88,8 +88,8 @@ export function Settings({ t, music, equalizer, setEqualizer, overlap, setOverla
       <div className="setting-row">
         <Checkbox label={t('Оригинальные версии треков', 'Original track versions')} checked={originals}
           onChange={event => setOriginals(event.currentTarget.checked)}/>
-        <p>{t('Использует каталог F_ckCensor для аккаунтов с Яндекс Плюсом.',
-          'Uses the F_ckCensor catalog for accounts with Yandex Plus.')}</p>
+        <p>{t('Использует каталог F_ckCensor для обхода цензуры.',
+          'Uses the F_ckCensor directory to bypass censorship.')}</p>
       </div>
     </div>
     <dialog ref={dialog} className="equalizer-dialog" aria-label={equalizerTitle}>

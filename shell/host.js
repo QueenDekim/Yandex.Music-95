@@ -1,5 +1,34 @@
 const startup = document.getElementById('startup');
+const player = document.getElementById('player');
 const language = navigator.language.startsWith('ru') ? 'ru' : 'en';
+const desktop = window.musicDesktop;
+const controls = document.querySelectorAll('[data-window-action]');
+const maximize = document.querySelector('[data-window-action="maximize"]');
+const labels = language === 'ru'
+  ? { minimize: 'Свернуть', maximize: 'Развернуть', restore: 'Восстановить', close: 'Закрыть' }
+  : { minimize: 'Minimize', maximize: 'Maximize', restore: 'Restore', close: 'Close' };
+
+function labelButton(button, key) {
+  button.title = labels[key];
+  button.setAttribute('aria-label', labels[key]);
+}
+
+for (const button of controls) {
+  const action = button.dataset.windowAction;
+  labelButton(button, action);
+  button.addEventListener('click', () => desktop.windowAction(action));
+}
+
+function updateWindowState(state) {
+  if (!state) return;
+  document.body.classList.toggle('maximized', state.maximized);
+  document.body.classList.toggle('inactive', !state.focused);
+  labelButton(maximize, state.maximized ? 'restore' : 'maximize');
+}
+
+document.documentElement.lang = language;
+desktop.onWindowState(updateWindowState);
+void desktop.getWindowState().then(updateWindowState);
 
 try {
   const response = await fetch('/player-path');
@@ -30,7 +59,7 @@ try {
       }
     };
   });
-  document.body.append(frame);
+  player.append(frame);
 } catch (error) {
   startup.textContent = error.message;
 }

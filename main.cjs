@@ -25,6 +25,23 @@ function isShell(event) {
 
 function preferencesPath() { return join(app.getPath('userData'), 'player-settings.json'); }
 
+function windowState() {
+  return { maximized: window.isMaximized(), focused: window.isFocused() };
+}
+
+ipcMain.handle('window:state', event => isShell(event) ? windowState() : undefined);
+ipcMain.on('window:action', (event, action) => {
+  if (!isShell(event)) return;
+  switch (action) {
+    case 'minimize': window.minimize(); break;
+    case 'maximize':
+      if (window.isMaximized()) window.unmaximize();
+      else window.maximize();
+      break;
+    case 'close': window.close(); break;
+  }
+});
+
 ipcMain.handle('music:read-setting', (event, key) =>
   isShell(event) && typeof key === 'string' && settingKey.test(key) ? preferences[key] : undefined);
 ipcMain.handle('music:write-setting', (event, key, value) => {
@@ -77,11 +94,15 @@ function createWindow() {
   window = new BrowserWindow({
     width: 1060, height: 730, minWidth: 350, minHeight: 450, show: false,
     title: 'Yandex.Music ’95',
+    frame: false,
+    backgroundColor: '#c0c0c0',
     autoHideMenuBar: true,
     icon: join(app.isPackaged ? process.resourcesPath : join(__dirname, 'build'), 'player', 'icon.png'),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   const contents = window.webContents;
+  const updateWindowState = () => contents.send('window:state', windowState());
+  for (const event of ['focus', 'blur', 'maximize', 'unmaximize']) window.on(event, updateWindowState);
   contents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   contents.setWindowOpenHandler(({ url }) => {
     if (verificationSites.has(url.replace(/\/$/, ''))) void shell.openExternal(url);
