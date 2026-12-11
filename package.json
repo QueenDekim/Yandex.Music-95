@@ -1,7 +1,7 @@
 {
   "name": "yandex-music-95-desktop",
   "productName": "Yandex.Music 95",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "description": "Standalone desktop edition of the CLD/OS music player",
   "author": "QueenDekim",
@@ -29,15 +29,38 @@
     "appId": "org.cldos.yandexmusic95",
     "artifactName": "Yandex-Music-95-${version}-${os}-${arch}.${ext}",
     "icon": "player/installer-icon.png",
-    "directories": { "output": "dist" },
-    "files": ["main.cjs", "preload.cjs", "package.json"],
-    "extraResources": [
-      { "from": "build/player", "to": "player" },
-      { "from": "shell", "to": "desktop-shell" },
-      { "from": "build/helper", "to": "helper" }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json"
     ],
-    "win": { "target": "nsis" },
-    "linux": { "target": "AppImage", "category": "AudioVideo" },
-    "mac": { "target": "dmg", "category": "public.app-category.music" }
+    "extraResources": [
+      {
+        "from": "build/player",
+        "to": "player"
+      },
+      {
+        "from": "shell",
+        "to": "desktop-shell"
+      },
+      {
+        "from": "build/helper",
+        "to": "helper"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "AudioVideo"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.music"
+    }
   }
 }

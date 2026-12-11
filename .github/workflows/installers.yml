@@ -57,3 +57,57 @@ jobs:
           name: Yandex-Music-95-${{ matrix.artifact }}
           path: ${{ matrix.files }}
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: package
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: publish-release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Yandex-Music-95-*
+          path: installers
+          merge-multiple: true
+      - name: Publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          shopt -s nullglob
+          windows=(installers/*.exe)
+          linux=(installers/*.AppImage)
+          mac_intel=(installers/*-x64.dmg)
+          mac_arm=(installers/*-arm64.dmg)
+          for assets in windows linux mac_intel mac_arm; do
+            declare -n platform="$assets"
+            [[ "${#platform[@]}" == 1 && -s "${platform[0]}" ]]
+            unset -n platform
+          done
+          files=("${windows[@]}" "${linux[@]}" "${mac_intel[@]}" "${mac_arm[@]}")
+          if release=$(gh release view "$tag" --json isDraft,targetCommitish); then
+            if [[ "$(jq -r .isDraft <<< "$release")" == false ]]; then
+              echo "Release $tag is already published"
+              exit 0
+            fi
+            [[ "$(jq -r .targetCommitish <<< "$release")" == "$GITHUB_SHA" ]]
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --draft --target "$GITHUB_SHA" \
+              --title "Yandex.Music ’95 $version" --generate-notes
+          fi
+          gh release edit "$tag" --draft=false
