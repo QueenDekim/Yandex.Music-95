@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import '@react95/core/GlobalStyle';
 import '@react95/core/themes/win95.css';
+import { themeStyles } from './theme';
 
 function parentOrigin() {
   const value = new URLSearchParams(location.search).get('shell');
@@ -37,6 +38,12 @@ export function useShell() {
       if (data?.kind === 'cld:settings') {
         setLanguage(data.language === 'ru' ? 'ru' : 'en');
         document.documentElement.lang = data.language === 'ru' ? 'ru' : 'en';
+        const theme = data.theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        for (const [key, value] of Object.entries(themeStyles.dark)) {
+          if (theme === 'dark') document.documentElement.style.setProperty(key, String(value));
+          else document.documentElement.style.removeProperty(key);
+        }
       }
     });
     if (shellOrigin) postToShell({ kind: 'cld:ready' }, shellOrigin);

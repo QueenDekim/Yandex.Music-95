@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
@@ -17,6 +17,7 @@ let window;
 let closing = false;
 let preferences = {};
 const settingKey = /^ym-[a-z0-9-]{1,32}$/;
+const themeModes = new Set(['system', 'light', 'dark']);
 
 function isShell(event) {
   const frame = event.senderFrame;
@@ -46,6 +47,7 @@ ipcMain.handle('music:read-setting', (event, key) =>
   isShell(event) && typeof key === 'string' && settingKey.test(key) ? preferences[key] : undefined);
 ipcMain.handle('music:write-setting', (event, key, value) => {
   if (!isShell(event) || typeof key !== 'string' || !settingKey.test(key) || value === undefined) return;
+  if (key === 'ym-theme' && !themeModes.has(value)) return;
   const next = { ...preferences, [key]: value };
   const json = JSON.stringify(next);
   if (json.length > 65536) return;
@@ -53,6 +55,7 @@ ipcMain.handle('music:write-setting', (event, key, value) => {
   writeFileSync(path + '.tmp', json, { mode: 0o600 });
   renameSync(path + '.tmp', path);
   preferences = next;
+  if (key === 'ym-theme') nativeTheme.themeSource = value;
 });
 
 function startBackend() {
@@ -133,6 +136,7 @@ ipcMain.handle('music:command', async (event, payload) => {
 app.whenReady().then(async () => {
   try { preferences = JSON.parse(readFileSync(preferencesPath(), 'utf8')); }
   catch { preferences = {}; }
+  nativeTheme.themeSource = themeModes.has(preferences['ym-theme']) ? preferences['ym-theme'] : 'system';
   origin = await startBackend();
   createWindow();
 }).catch(error => {

@@ -13,6 +13,8 @@ import { useMusic } from './api';
 import { MusicIcon } from './icons';
 import { AudioMixer, defaultEqualizer } from './audio';
 import { Settings } from './settings';
+import { themeStyles } from './theme';
+import type { PlayerTheme } from './theme';
 import type { Account, Collection, DeviceLogin, Home, Music, Page, Track, TrackPage, Wave } from './api';
 import './style.css';
 
@@ -67,6 +69,7 @@ function stopDeck(audio: HTMLAudioElement) {
 
 function App() {
   const { t, audio } = useShell();
+  const [theme, setTheme] = useAppState<PlayerTheme>('ym-theme', 'system');
   const [originals, setOriginals] = useAppState('ym-originals', false);
   const music = useMusic(originals);
   const [account, setAccount] = useState<Account>();
@@ -118,9 +121,10 @@ function App() {
     finally { setBusy(false); }
   }
 
-  return <Frame className="mixtape" onContextMenu={(event: MouseEvent) => event.preventDefault()}>
+  return <Frame className="mixtape" data-player-theme={theme} style={themeStyles[theme]}
+    onContextMenu={(event: MouseEvent) => event.preventDefault()}>
     {account?.connected ? <Library music={music} account={account} audioLevel={audio.muted ? 0 : audio.volume / 100}
-      originals={originals} setOriginals={setOriginals}
+      originals={originals} setOriginals={setOriginals} theme={theme} setTheme={setTheme}
       t={t} connectionNotice={notice} reconnect={() => void status()} disconnect={() => void authenticate('disconnect')}
       disconnecting={busy}/>
       : <div className="connect"><Frame className="credentials">
@@ -155,10 +159,12 @@ function App() {
   </Frame>;
 }
 
-function Library({ music, account, audioLevel, t, connectionNotice, reconnect, disconnect, disconnecting, originals, setOriginals }: {
+function Library({ music, account, audioLevel, t, connectionNotice, reconnect, disconnect, disconnecting,
+  originals, setOriginals, theme, setTheme }: {
   music: Music; account: Account; audioLevel: number; t: Translation; connectionNotice: string; reconnect: () => void;
   disconnect: () => void; disconnecting: boolean;
   originals: boolean; setOriginals: (enabled: boolean) => void;
+  theme: PlayerTheme; setTheme: (theme: PlayerTheme) => void;
 }) {
   const [history, setHistory] = useState<View[]>([initialView]);
   const view = history.at(-1)!;
@@ -710,7 +716,8 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
             disabled={!query.trim()} onClick={search}><MusicIcon name="search"/></Button>
         </div>
         <section className="results" ref={results} aria-label={title} aria-busy={busy}>
-          {view.kind === 'settings' ? <Settings t={t} music={music} equalizer={equalizer} setEqualizer={setEqualizer}
+          {view.kind === 'settings' ? <Settings t={t} music={music} theme={theme} setTheme={setTheme}
+            equalizer={equalizer} setEqualizer={setEqualizer}
             originals={originals} setOriginals={value => {
               resetStandby();
               setOriginals(value);

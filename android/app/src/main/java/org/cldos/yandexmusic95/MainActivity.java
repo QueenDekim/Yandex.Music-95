@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -44,6 +45,9 @@ public final class MainActivity extends Activity {
     private WebView web;
 
     @Override public void onCreate(Bundle state) {
+        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        setTheme(mode == Configuration.UI_MODE_NIGHT_YES
+            ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(state);
         showMessage("Yandex.Music ’95");
         worker.execute(() -> {

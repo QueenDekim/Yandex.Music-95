@@ -2,6 +2,8 @@ const startup = document.getElementById('startup');
 const player = document.getElementById('player');
 const language = navigator.language.startsWith('ru') ? 'ru' : 'en';
 const desktop = window.musicDesktop;
+const systemColors = matchMedia('(prefers-color-scheme: dark)');
+let themeChoice = 'system';
 const controls = document.querySelectorAll('[data-window-action]');
 const maximize = document.querySelector('[data-window-action="maximize"]');
 const labels = language === 'ru'
@@ -26,9 +28,18 @@ function updateWindowState(state) {
   labelButton(maximize, state.maximized ? 'restore' : 'maximize');
 }
 
+function updateTheme(choice = themeChoice) {
+  themeChoice = choice === 'light' || choice === 'dark' ? choice : 'system';
+  document.documentElement.dataset.theme = themeChoice === 'system'
+    ? (systemColors.matches ? 'dark' : 'light') : themeChoice;
+}
+
 document.documentElement.lang = language;
 desktop.onWindowState(updateWindowState);
 void desktop.getWindowState().then(updateWindowState);
+updateTheme();
+systemColors.addEventListener('change', () => updateTheme());
+void desktop.readSetting('ym-theme').then(updateTheme).catch(() => {});
 
 try {
   const response = await fetch('/player-path');
@@ -45,9 +56,13 @@ try {
       || event.data?.kind !== 'cld:connect' || event.data.key !== key || event.ports.length !== 1) return;
     window.removeEventListener('message', receive);
     const port = event.ports[0];
+    const sendSettings = () => port.postMessage({
+      kind: 'cld:settings', language, theme: systemColors.matches ? 'dark' : 'light', audio: { volume: 100, muted: false },
+    });
+    systemColors.addEventListener('change', sendSettings);
     port.onmessage = async ({ data }) => {
       if (data?.kind === 'cld:ready') {
-        port.postMessage({ kind: 'cld:settings', language, theme: 'light', audio: { volume: 100, muted: false } });
+        sendSettings();
       } else if (data?.kind === 'cld:yandex-music') {
         const result = await window.musicDesktop.command(data.payload).catch(() => ({ error: 'Music service is unavailable' }));
         port.postMessage({ kind: 'cld:yandex-music-result', id: data.id, ...result });
@@ -56,6 +71,7 @@ try {
         port.postMessage({ kind: 'cld:load-state', key: data.key, value });
       } else if (data?.kind === 'cld:save-state') {
         await window.musicDesktop.writeSetting(data.key, data.value).catch(() => {});
+        if (data.key === 'ym-theme') updateTheme(data.value);
       }
     };
   });

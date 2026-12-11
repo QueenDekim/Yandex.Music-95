@@ -10,10 +10,13 @@ import type { Music } from './api';
 import { frequencies, presets } from './audio';
 import type { Equalizer } from './audio';
 import { MusicIcon } from './icons';
+import type { PlayerTheme } from './theme';
 
 type Props = {
   t: Translation;
   music: Music;
+  theme: PlayerTheme;
+  setTheme: (theme: PlayerTheme) => void;
   equalizer: Equalizer;
   setEqualizer: (value: Equalizer) => void;
   overlap: number;
@@ -22,7 +25,7 @@ type Props = {
   setOriginals: (enabled: boolean) => void;
 };
 
-export function Settings({ t, music, equalizer, setEqualizer, overlap, setOverlap, originals, setOriginals }: Props) {
+export function Settings({ t, music, theme, setTheme, equalizer, setEqualizer, overlap, setOverlap, originals, setOriginals }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [lessAI, setLessAI] = useState<boolean>();
   const [savingAI, setSavingAI] = useState(false);
@@ -39,6 +42,7 @@ export function Settings({ t, music, equalizer, setEqualizer, overlap, setOverla
   const equalizerTitle = t('Эквалайзер', 'Equalizer');
   const overlapLabel = t('Наложение', 'Overlap');
   const overlapText = overlap ? `${overlap} ${t('мс', 'ms')}` : t('Выкл.', 'Off');
+  const themes = { system: t('Система', 'System'), light: t('Светлая', 'Light'), dark: t('Тёмная', 'Dark') };
 
   useEffect(() => {
     let active = true;
@@ -63,6 +67,14 @@ export function Settings({ t, music, equalizer, setEqualizer, overlap, setOverla
   return <section className="music-settings">
     <h1>{t('Настройки', 'Settings')}</h1>
     <div className="settings-options">
+      <label className="setting-row theme-setting">
+        <span>{t('Тема', 'Theme')}</span>
+        <Dropdown aria-label={t('Тема', 'Theme')} options={Object.values(themes)} value={themes[theme] ?? themes.system}
+          onChange={event => {
+            const choice = (Object.keys(themes) as PlayerTheme[]).find(key => themes[key] === event.currentTarget.value);
+            if (choice) setTheme(choice);
+          }}/>
+      </label>
       <Button className="setting-link" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
         <strong>{equalizerTitle}</strong>
         <small>{equalizer.enabled ? t('Включён', 'On') : t('Выключен', 'Off')}</small>
