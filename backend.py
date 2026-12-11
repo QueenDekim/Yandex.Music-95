@@ -12,6 +12,7 @@ from yandex_music_service import AUDIO_PATH, CAPABILITY, MusicSession, relay_aud
 
 
 async def start(key, shell, player, data, mobile=False):
+    shell, player, data = (Path(path).resolve() for path in (shell, player, data))
     manifest = json.loads((player / 'manifest.json').read_text(encoding='utf-8'))
     prefix = f"/store-apps/yandex-music-95/{manifest['version']}/"
     music = MusicSession(data / 'account.json')
@@ -88,9 +89,9 @@ async def start(key, shell, player, data, mobile=False):
 async def main():
     runner, port = await start(
         os.environ.pop('Y95_DESKTOP_KEY'),
-        Path(os.environ['Y95_DESKTOP_SHELL']).resolve(),
-        Path(os.environ['Y95_DESKTOP_PLAYER']).resolve(),
-        Path(os.environ['Y95_DESKTOP_DATA']).resolve(),
+        os.environ['Y95_DESKTOP_SHELL'],
+        os.environ['Y95_DESKTOP_PLAYER'],
+        os.environ['Y95_DESKTOP_DATA'],
     )
     print(json.dumps({'port': port}), flush=True)
     try:
