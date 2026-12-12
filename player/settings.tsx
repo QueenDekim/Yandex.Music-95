@@ -69,7 +69,7 @@ export function Settings({ t, music, theme, setTheme, equalizer, setEqualizer, o
     <div className="settings-options">
       <label className="setting-row theme-setting">
         <span>{t('Тема', 'Theme')}</span>
-        <Dropdown aria-label={t('Тема', 'Theme')} options={Object.values(themes)} value={themes[theme] ?? themes.system}
+        <Dropdown className="theme-picker" aria-label={t('Тема', 'Theme')} options={Object.values(themes)} value={themes[theme] ?? themes.system}
           onChange={event => {
             const choice = (Object.keys(themes) as PlayerTheme[]).find(key => themes[key] === event.currentTarget.value);
             if (choice) setTheme(choice);

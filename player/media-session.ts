@@ -68,9 +68,9 @@ export function usePlayerMedia(
     }
     if (shellOrigin) postToShell({
       kind: 'cld:media-state',
-      media: active ? { title, artist, album, playing, position: seconds, duration, previous, next } : null,
+      media: active ? { title, artist, album, cover, playing, position: seconds, duration, previous, next } : null,
     }, shellOrigin);
-  }, [active, title, artist, album, playing, seconds, duration, previous, next]);
+  }, [active, title, artist, album, cover, playing, seconds, duration, previous, next]);
 
   useEffect(() => () => {
     if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none';

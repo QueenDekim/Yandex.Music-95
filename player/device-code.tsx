@@ -70,6 +70,6 @@ export function DeviceCodeField({ code, t, nativeClipboard }: { code: string; t:
       {mobile && <Button onClick={() => void copy(true)}>{t('Копировать', 'Copy')}</Button>}
     </div>
     {feedback && <p role="status">{feedback === 'copied' ? t('Код скопирован.', 'Code copied.')
-      : t('Не удалось скопировать код автоматически. Код можно скопировать вручную.', 'Could not copy the code. You can copy it manually.')}</p>}
+      : t('Не удалось скопировать код. Его можно скопировать вручную.', 'Could not copy the code. You can copy it manually.')}</p>}
   </>;
 }
