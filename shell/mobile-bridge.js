@@ -1,7 +1,9 @@
 const pending = new Map();
 let sequence = 0;
+let onMediaAction;
 androidBridge.onmessage = ({ data }) => {
-  const { id, value, error } = JSON.parse(data);
+  const { id, value, error, event, action, time } = JSON.parse(data);
+  if (event === 'media-action') { onMediaAction?.(action, time); return; }
   const callback = pending.get(id);
   if (!callback) return;
   pending.delete(id);
@@ -28,4 +30,6 @@ window.musicDesktop = {
   writeSetting: (key, value) => call('write-setting', { key, value }),
   onWindowState: () => {},
   getWindowState: async () => undefined,
+  updateMedia: media => androidBridge.postMessage(JSON.stringify({ action: 'media-state', media })),
+  onMediaAction: callback => { onMediaAction = callback; },
 };

@@ -67,6 +67,7 @@ try {
       kind: 'cld:settings', language, theme: hostTheme(), audio: { volume: 100, muted: false },
     });
     systemColors.addEventListener('change', () => { if (nativeDark === undefined) sendSettings(); });
+    desktop.onMediaAction?.((action, time) => port.postMessage({ kind: 'cld:media-action', action, time }));
     port.onmessage = async ({ data }) => {
       if (data?.kind === 'cld:ready') {
         sendSettings();
@@ -79,6 +80,8 @@ try {
       } else if (data?.kind === 'cld:save-state') {
         await window.musicDesktop.writeSetting(data.key, data.value).catch(() => {});
         if (data.key === 'ym-theme') updateTheme(data.value);
+      } else if (data?.kind === 'cld:media-state') {
+        desktop.updateMedia?.(data.media);
       }
     };
   });

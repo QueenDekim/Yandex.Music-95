@@ -13,6 +13,7 @@ import { useMusic } from './api';
 import { MusicIcon } from './icons';
 import { AudioMixer, defaultEqualizer } from './audio';
 import { Settings } from './settings';
+import { usePlayerMedia } from './media-session';
 import { themeStyles } from './theme';
 import type { PlayerTheme } from './theme';
 import type { Account, Collection, DeviceLogin, Home, Music, Page, Track, TrackPage, Wave } from './api';
@@ -640,6 +641,27 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
   const collectionCover = context?.cover ?? first?.cover ?? first?.album?.cover;
   const currentIndex = queue.findIndex(track => track.id === selected?.id);
   const unavailable = !selected || opening;
+  const canPrevious = !unavailable && !wavePending && currentIndex > 0;
+  const canNext = !unavailable && !wavePending && !!(nextTrack(1) || activeWave.current);
+  function resume() {
+    const audio = player.current;
+    if (unavailable || !selected || !audio) return;
+    if (!audio.getAttribute('src') || audio.error) void play(selected, queue, queueView.current, activeWave.current);
+    else {
+      ensureMixer();
+      void audio.play().catch(error => setNotice(problem(error)));
+    }
+  }
+  function pause() { resetStandby(); player.current?.pause(); }
+  function seek(time: number) {
+    const audio = player.current;
+    if (unavailable || !audio?.getAttribute('src')) return;
+    if (fadeEnd.current !== undefined || prepared.current?.switching) resetStandby();
+    audio.currentTime = Math.max(0, Math.min(time, duration));
+    setPosition(audio.currentTime);
+  }
+  usePlayerMedia(selected, playing, position, duration, canPrevious, canNext,
+    { play: resume, pause, previous: () => shift(-1), next: () => shift(1), seek });
   const error = notice || listError || connectionNotice;
   const transportLabel = playing ? t('Пауза', 'Pause') : t('Воспроизвести', 'Play');
   const favoriteLabel = selected?.liked ? t('Убрать из избранного', 'Remove from Liked Songs')
@@ -863,18 +885,13 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
       <div className="transport-buttons">
           <Button aria-label={t('Перемешать', 'Shuffle')} title={t('Перемешать', 'Shuffle')}
             aria-pressed={shuffle} onClick={changeShuffle}><MusicIcon name="shuffle"/></Button>
-          <Button disabled={unavailable || wavePending || currentIndex <= 0} aria-label={t('Предыдущий трек', 'Previous track')}
+          <Button disabled={!canPrevious} aria-label={t('Предыдущий трек', 'Previous track')}
             title={t('Предыдущий трек', 'Previous track')} onClick={() => shift(-1)}><MusicIcon name="previous"/></Button>
           <Button className="main-transport" disabled={unavailable} aria-label={transportLabel} title={transportLabel} onClick={() => {
-            const audio = player.current!;
-            if (playing) { resetStandby(); audio.pause(); }
-            else if (!audio.getAttribute('src') || audio.error) void play(selected!, queue, queueView.current, activeWave.current);
-            else {
-              ensureMixer();
-              void audio.play().catch(error => setNotice(problem(error)));
-            }
+            if (playing) pause();
+            else resume();
           }}><MusicIcon name={playing ? 'pause' : 'play'}/></Button>
-          <Button disabled={unavailable || wavePending || (!nextTrack(1) && !activeWave.current)} aria-label={t('Следующий трек', 'Next track')}
+          <Button disabled={!canNext} aria-label={t('Следующий трек', 'Next track')}
             title={t('Следующий трек', 'Next track')} onClick={() => shift(1)}><MusicIcon name="next"/></Button>
           <Button aria-label={t('Режим повтора', 'Repeat mode')} aria-description={repeatLabel} title={repeatLabel}
             aria-pressed={repeat !== 'off'} onClick={() => {
@@ -889,12 +906,7 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
       </div>
       <div className="seek"><span>{labelTime(position)}</span><Range aria-label={t('Позиция', 'Seek')} min={0} max={duration || 1} step={1}
           disabled={unavailable || !player.current?.getAttribute('src')} value={Math.min(duration, position)}
-          onChange={event => {
-            if (fadeEnd.current !== undefined || prepared.current?.switching) resetStandby();
-            const time = Number(event.currentTarget.value);
-            player.current!.currentTime = time;
-            setPosition(time);
-          }}/>
+          onChange={event => seek(Number(event.currentTarget.value))}/>
           <span>{labelTime(duration)}</span>
       </div>
       </div>

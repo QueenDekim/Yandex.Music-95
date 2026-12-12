@@ -17,8 +17,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import android.widget.FrameLayout;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+import androidx.webkit.JavaScriptReplyProxy;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
@@ -43,6 +45,8 @@ public final class MainActivity extends Activity {
     private static String origin;
     private static String secret;
     private WebView web;
+    private PlayerMedia media;
+    private JavaScriptReplyProxy mediaReply;
 
     @Override public void onCreate(Bundle state) {
         int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -102,6 +106,7 @@ public final class MainActivity extends Activity {
             return;
         }
         web = new WebView(this);
+        media = new PlayerMedia(this, this::sendMediaCommand);
         web.setBackgroundColor(0xff111822);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -148,22 +153,40 @@ public final class MainActivity extends Activity {
                 if (!mainFrame || !origin.equals(source.toString())) return;
                 String body = message.getData();
                 if (body == null || body.length() > 16384) return;
+                try {
+                    JSONObject payload = new JSONObject(body);
+                    if ("media-state".equals(payload.optString("action"))) {
+                        mediaReply = reply;
+                        media.update(payload.optJSONObject("media"));
+                        return;
+                    }
+                } catch (org.json.JSONException ignored) { return; }
                 worker.execute(() -> {
                     String response = handleMessage(body);
                     runOnUiThread(() -> { if (!isDestroyed()) reply.postMessage(response); });
                 });
             });
+        FrameLayout layout = new FrameLayout(this);
+        layout.addView(web, new FrameLayout.LayoutParams(-1, -1));
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            web.setOnApplyWindowInsetsListener((view, insets) -> {
+            layout.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets edges = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
                 return insets;
             });
         }
-        setContentView(web);
+        setContentView(layout);
         web.loadUrl(origin + "/");
+    }
+
+    private void sendMediaCommand(String action, double time) {
+        if (mediaReply == null || action == null) return;
+        try {
+            mediaReply.postMessage(new JSONObject().put("event", "media-action").put("action", action)
+                .put("time", time).toString());
+        } catch (org.json.JSONException ignored) {}
     }
 
     private void openSignIn(String url) {
@@ -226,6 +249,11 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (media != null) {
+            media.close();
+            media = null;
+            mediaReply = null;
+        }
         if (web != null) {
             web.stopLoading();
             web.destroy();

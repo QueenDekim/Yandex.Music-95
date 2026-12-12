@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
+  <permission android:name="org.cldos.yandexmusic95.MEDIA_CONTROL" android:protectionLevel="signature"/>
+  <uses-permission android:name="org.cldos.yandexmusic95.MEDIA_CONTROL"/>
   <application android:label="Yandex.Music ’95" android:icon="@drawable/yandex_icon"
                android:allowBackup="false" android:networkSecurityConfig="@xml/network_security"
                android:theme="@android:style/Theme.Material.NoActionBar">
