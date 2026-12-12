@@ -114,6 +114,11 @@ jobs:
           "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "$apk"
           mkdir -p dist
           cp "$apk" "dist/Yandex-Music-95-$version-android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yandex-Music-95-android
+          path: dist/*.apk
+          if-no-files-found: error
       - name: Enable the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -126,11 +131,6 @@ jobs:
           target: google_apis
           disable-animations: true
           script: bash android/smoke.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Yandex-Music-95-android
-          path: dist/*.apk
-          if-no-files-found: error
 
   release:
     name: Publish GitHub release
