@@ -25,7 +25,10 @@ function call(action, data) {
 }
 
 window.musicDesktop = {
-  command: payload => call('command', { payload }),
+  async command(payload) {
+    try { return { value: await call('command', { payload }) }; }
+    catch (error) { return { error: error.message }; }
+  },
   readSetting: key => call('read-setting', { key }),
   writeSetting: (key, value) => call('write-setting', { key, value }),
   onWindowState: () => {},
