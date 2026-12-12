@@ -26,15 +26,10 @@ import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.Proxy;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
@@ -43,7 +38,6 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static String origin;
-    private static String secret;
     private WebView web;
     private PlayerMedia media;
     private JavaScriptReplyProxy mediaReply;
@@ -68,7 +62,7 @@ public final class MainActivity extends Activity {
     private void startService() throws Exception {
         byte[] bytes = new byte[32];
         new SecureRandom().nextBytes(bytes);
-        secret = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
+        String secret = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP);
         File assets = new File(getCacheDir(), "music-" + BuildConfig.VERSION_CODE);
         copyAsset(getAssets(), "music", assets);
         if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
@@ -204,7 +198,9 @@ public final class MainActivity extends Activity {
             JSONObject message = new JSONObject(body);
             reply.put("id", message.getInt("id"));
             if ("command".equals(message.getString("action"))) {
-                return command(message.getJSONObject("payload"), reply).toString();
+                String result = Python.getInstance().getModule("runtime")
+                    .callAttr("command", message.getJSONObject("payload").toString()).toString();
+                return new JSONObject(result).put("id", message.getInt("id")).toString();
             }
             String key = message.getString("key");
             if (!key.matches("ym-[a-z0-9-]{1,32}")) return reply.toString();
@@ -216,36 +212,10 @@ public final class MainActivity extends Activity {
                 if (value != null) reply.put("value", new JSONTokener(value).nextValue());
             }
         } catch (Exception ignored) {
+            android.util.Log.w("YandexMusic95", "Music bridge request failed: " + ignored.getClass().getSimpleName());
             try { reply.put("error", "Music service is unavailable"); } catch (org.json.JSONException impossible) {}
         }
         return reply.toString();
-    }
-
-    private JSONObject command(JSONObject payload, JSONObject reply) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(origin + "/music-command").openConnection(Proxy.NO_PROXY);
-        try {
-            connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(2000);
-            connection.setReadTimeout(24000);
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("X-Desktop-Key", secret);
-            connection.setDoOutput(true);
-            try (OutputStream stream = connection.getOutputStream()) {
-                stream.write(payload.toString().getBytes(StandardCharsets.UTF_8));
-            }
-            boolean success = connection.getResponseCode() == 200;
-            try (InputStream stream = success ? connection.getInputStream() : connection.getErrorStream();
-                 ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = stream.read(buffer)) != -1) bytes.write(buffer, 0, count);
-                String result = bytes.toString("UTF-8");
-                return success ? reply.put("value", new JSONTokener(result).nextValue()) : reply.put("error", result);
-            }
-        } finally {
-            connection.disconnect();
-        }
     }
 
     @Override protected void onDestroy() {

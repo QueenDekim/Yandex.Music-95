@@ -11,11 +11,12 @@ from aiohttp import web
 from yandex_music_service import AUDIO_PATH, CAPABILITY, MusicSession, relay_audio
 
 
-async def start(key, shell, player, data, mobile=False):
+async def start(key, shell, player, data, mobile=False, music=None):
     shell, player, data = (Path(path).resolve() for path in (shell, player, data))
     manifest = json.loads((player / 'manifest.json').read_text(encoding='utf-8'))
     prefix = f"/store-apps/yandex-music-95/{manifest['version']}/"
-    music = MusicSession(data / 'account.json')
+    if music is None:
+        music = MusicSession(data / 'account.json')
     origin = ''
 
     @web.middleware
