@@ -249,7 +249,7 @@ class MusicSession:
         if type(offset) is not int or not 0 <= offset < 1_000_000:
             raise web.HTTPBadRequest(text='Invalid page')
         originals = None
-        if (data.get('originals') is True and getattr(client.me.plus, 'has_plus', False)
+        if (data.get('originals') is True
                 and action in ('play', 'liked', 'playlist', 'album', 'search', 'trends', 'artist', 'home', 'wave', 'albums')):
             originals = await load_catalog()
         if action == 'play':
