@@ -35,4 +35,5 @@ window.musicDesktop = {
   getWindowState: async () => undefined,
   updateMedia: media => androidBridge.postMessage(JSON.stringify({ action: 'media-state', media })),
   onMediaAction: callback => { onMediaAction = callback; },
+  copyDeviceCode: code => call('copy-device-code', { code }),
 };

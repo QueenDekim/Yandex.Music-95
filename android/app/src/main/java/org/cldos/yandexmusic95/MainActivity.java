@@ -2,6 +2,8 @@ package org.cldos.yandexmusic95;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
@@ -11,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
+import android.os.PersistableBundle;
 import android.view.WindowInsets;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -41,6 +44,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private PlayerMedia media;
     private JavaScriptReplyProxy mediaReply;
+    private volatile String deviceCode;
 
     @Override public void onCreate(Bundle state) {
         int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -154,6 +158,11 @@ public final class MainActivity extends Activity {
                         media.update(payload.optJSONObject("media"));
                         return;
                     }
+                    if ("copy-device-code".equals(payload.optString("action"))) {
+                        boolean copied = copyDeviceCode(payload.optString("code"));
+                        reply.postMessage(new JSONObject().put("id", payload.getInt("id")).put("value", copied).toString());
+                        return;
+                    }
                 } catch (org.json.JSONException ignored) { return; }
                 worker.execute(() -> {
                     String response = handleMessage(body);
@@ -198,9 +207,18 @@ public final class MainActivity extends Activity {
             JSONObject message = new JSONObject(body);
             reply.put("id", message.getInt("id"));
             if ("command".equals(message.getString("action"))) {
+                JSONObject payload = message.getJSONObject("payload");
+                String action = payload.optString("action");
                 String result = Python.getInstance().getModule("runtime")
-                    .callAttr("command", message.getJSONObject("payload").toString()).toString();
-                return new JSONObject(result).put("id", message.getInt("id")).toString();
+                    .callAttr("command", payload.toString()).toString();
+                JSONObject response = new JSONObject(result);
+                if ("login-start".equals(action) || "login-poll".equals(action)) {
+                    JSONObject value = response.optJSONObject("value");
+                    deviceCode = value != null && value.optBoolean("pending") ? value.optString("code") : null;
+                } else if ("connect".equals(action) || "disconnect".equals(action) || "login-cancel".equals(action)) {
+                    deviceCode = null;
+                }
+                return response.put("id", message.getInt("id")).toString();
             }
             String key = message.getString("key");
             if (!key.matches("ym-[a-z0-9-]{1,32}")) return reply.toString();
@@ -216,6 +234,18 @@ public final class MainActivity extends Activity {
             try { reply.put("error", "Music service is unavailable"); } catch (org.json.JSONException impossible) {}
         }
         return reply.toString();
+    }
+
+    private boolean copyDeviceCode(String code) {
+        if (!code.matches("[A-Za-z0-9-]{1,24}") || !code.equals(deviceCode) || !hasWindowFocus()) return false;
+        ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        if (clipboard == null) return false;
+        ClipData clip = ClipData.newPlainText("Yandex device code", code);
+        PersistableBundle extras = new PersistableBundle();
+        extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+        clip.getDescription().setExtras(extras);
+        clipboard.setPrimaryClip(clip);
+        return true;
     }
 
     @Override protected void onDestroy() {

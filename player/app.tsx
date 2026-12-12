@@ -13,6 +13,7 @@ import { useMusic } from './api';
 import { MusicIcon } from './icons';
 import { AudioMixer, defaultEqualizer } from './audio';
 import { Settings } from './settings';
+import { DeviceCodeField, useDeviceClipboard } from './device-code';
 import { usePlayerMedia } from './media-session';
 import { themeStyles } from './theme';
 import type { PlayerTheme } from './theme';
@@ -70,6 +71,7 @@ function stopDeck(audio: HTMLAudioElement) {
 
 function App() {
   const { t, audio } = useShell();
+  const nativeClipboard = useDeviceClipboard();
   const [theme, setTheme] = useAppState<PlayerTheme>('ym-theme', 'system');
   const [originals, setOriginals] = useAppState('ym-originals', false);
   const [account, setAccount] = useState<Account>();
@@ -145,8 +147,7 @@ function App() {
         <h1>{t('Вход в Яндекс Музыку', 'Sign in to Yandex Music')}</h1>
         {opening ? <p role="status">{t('Подключение…', 'Connecting…')}</p> : device ? <>
           <p>{t('Введи этот код на странице Яндекса', 'Enter this code on the Yandex page')}</p>
-          <label>{t('Код устройства', 'Device code')}<Input readOnly value={device.code}
-            onFocus={event => event.currentTarget.select()}/></label>
+          <DeviceCodeField key={device.code} code={device.code} t={t} nativeClipboard={nativeClipboard}/>
         <div className="connect-actions">
             <Button as="a" className="icon-label" href={device.url} target="_blank" rel="noopener noreferrer">
               <MusicIcon name="link"/>{t('Открыть Яндекс ID', 'Open Yandex ID')}</Button>

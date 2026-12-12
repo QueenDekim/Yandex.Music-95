@@ -65,6 +65,7 @@ try {
     const port = event.ports[0];
     sendSettings = () => port.postMessage({
       kind: 'cld:settings', language, theme: hostTheme(), audio: { volume: 100, muted: false },
+      deviceClipboard: typeof desktop.copyDeviceCode === 'function',
     });
     systemColors.addEventListener('change', () => { if (nativeDark === undefined) sendSettings(); });
     desktop.onMediaAction?.((action, time) => port.postMessage({ kind: 'cld:media-action', action, time }));
@@ -82,6 +83,10 @@ try {
         if (data.key === 'ym-theme') updateTheme(data.value);
       } else if (data?.kind === 'cld:media-state') {
         desktop.updateMedia?.(data.media);
+      } else if (data?.kind === 'cld:copy-device-code' && desktop.copyDeviceCode
+        && typeof data.id === 'string' && typeof data.code === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(data.code)) {
+        const copied = await desktop.copyDeviceCode(data.code).catch(() => false);
+        port.postMessage({ kind: 'cld:device-clipboard-result', id: data.id, copied });
       }
     };
   });

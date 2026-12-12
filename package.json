@@ -1,7 +1,7 @@
 {
   "name": "yandex-music-95-desktop",
   "productName": "Yandex.Music 95",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "private": true,
   "description": "Standalone desktop edition of the CLD/OS music player",
   "author": "QueenDekim",
