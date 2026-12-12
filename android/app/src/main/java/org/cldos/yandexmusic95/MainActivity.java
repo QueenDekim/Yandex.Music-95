@@ -118,11 +118,24 @@ public final class MainActivity extends Activity {
             @Override public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, Message result) {
                 if (!userGesture) return false;
                 WebView popup = new WebView(MainActivity.this);
+                popup.getSettings().setBlockNetworkLoads(true);
                 popup.setWebViewClient(new WebViewClient() {
-                    @Override public boolean shouldOverrideUrlLoading(WebView source, WebResourceRequest request) {
-                        openSignIn(request.getUrl().toString());
+                    private boolean dispatched;
+
+                    private void dispatch(WebView source, String url) {
+                        if (dispatched || "about:blank".equals(url)) return;
+                        dispatched = true;
+                        openSignIn(url);
                         source.post(source::destroy);
+                    }
+
+                    @Override public boolean shouldOverrideUrlLoading(WebView source, WebResourceRequest request) {
+                        dispatch(source, request.getUrl().toString());
                         return true;
+                    }
+
+                    @Override public void onPageStarted(WebView source, String url, android.graphics.Bitmap icon) {
+                        dispatch(source, url);
                     }
                 });
                 ((WebView.WebViewTransport) result.obj).setWebView(popup);

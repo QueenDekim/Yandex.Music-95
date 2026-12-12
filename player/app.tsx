@@ -77,6 +77,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [manual, setManual] = useState(false);
+  const [requestingCode, setRequestingCode] = useState(false);
   const [token, setToken] = useState('');
   const [opening, setOpening] = useState(true);
 
@@ -104,6 +105,7 @@ function App() {
 
   async function authenticate(action: 'login-start' | 'connect' | 'disconnect' | 'login-cancel') {
     setBusy(true);
+    if (action === 'login-start') setRequestingCode(true);
     setNotice('');
     try {
       if (action === 'login-start') setDevice(await music<DeviceLogin>(action));
@@ -117,8 +119,13 @@ function App() {
         await music(action);
         if (action === 'disconnect') setAccount({ connected: false, profile: '' });
       }
-    } catch (error) { setNotice(problem(error)); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setNotice(action === 'login-start'
+        ? `${t('Не удалось получить код входа.', 'Could not get a sign-in code.')} ${problem(error)}` : problem(error));
+    } finally {
+      setRequestingCode(false);
+      setBusy(false);
+    }
   }
 
   return <Frame className="mixtape" data-player-theme={theme} style={themeStyles[theme]}
@@ -146,6 +153,7 @@ function App() {
             <MusicIcon name="key"/>{t('Войти через Яндекс', 'Sign in with Yandex')}</Button>
             <Button className="icon-label" disabled={busy} onClick={() => setManual(value => !value)}>
               <MusicIcon name="key"/>{t('OAuth-токен', 'OAuth token')}</Button></div>
+          {requestingCode && <p role="status">{t('Запрашиваем код у Яндекса…', 'Requesting a code from Yandex…')}</p>}
           {manual && <>
             <label>{t('Токен Яндекс Музыки', 'Yandex Music token')}<Input type="password" autoComplete="off" maxLength={2048}
               value={token} onChange={event => setToken(event.currentTarget.value)}
