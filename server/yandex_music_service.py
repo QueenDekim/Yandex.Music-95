@@ -165,6 +165,9 @@ class MusicSession:
         account = client.me.account if client.me else None
         if not account or not client.account_uid:
             raise web.HTTPBadRequest(text='Yandex Music returned no account')
+        if getattr(client.me.plus, 'has_plus', False) is not True:
+            self.forget()
+            raise web.HTTPForbidden(text='Yandex Plus required')
         if save:
             self.save(data)
         self.clear()

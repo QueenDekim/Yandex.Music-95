@@ -11,10 +11,12 @@ export type Home = { recent: Track[]; recommended: Track[]; releases: Collection
 export type Wave = { wave: string; items: Track[] };
 type Pending = { accept: (result: unknown) => void; reject: (error: Error) => void; timer: number };
 
-export function useMusic(originals: boolean) {
+export function useMusic(originals: boolean, plusRequired: () => string) {
   const pending = useRef(new Map<string, Pending>());
   const useOriginals = useRef(originals);
   useOriginals.current = originals;
+  const onPlusRequired = useRef(plusRequired);
+  onPlusRequired.current = plusRequired;
   useEffect(() => {
     const active = pending.current;
     const stop = listenToShell(({ data }) => {
@@ -23,7 +25,8 @@ export function useMusic(originals: boolean) {
       if (!request) return;
       active.delete(data.id);
       clearTimeout(request.timer);
-      if (data.error) request.reject(new Error(data.error));
+      if (data.error) request.reject(new Error(data.error === 'Yandex Plus required'
+        ? onPlusRequired.current() : data.error));
       else request.accept(data.value);
     });
     return () => {

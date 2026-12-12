@@ -72,7 +72,6 @@ function App() {
   const { t, audio } = useShell();
   const [theme, setTheme] = useAppState<PlayerTheme>('ym-theme', 'system');
   const [originals, setOriginals] = useAppState('ym-originals', false);
-  const music = useMusic(originals);
   const [account, setAccount] = useState<Account>();
   const [device, setDevice] = useState<DeviceLogin>();
   const [busy, setBusy] = useState(false);
@@ -81,6 +80,13 @@ function App() {
   const [requestingCode, setRequestingCode] = useState(false);
   const [token, setToken] = useState('');
   const [opening, setOpening] = useState(true);
+  const music = useMusic(originals, () => {
+    const message = t('Для входа нужна активная подписка Яндекс Плюс.', 'An active Yandex Plus subscription is required to sign in.');
+    setAccount(undefined);
+    setDevice(undefined);
+    setNotice(message);
+    return message;
+  });
 
   const status = useCallback(async () => {
     setOpening(true);
