@@ -15,6 +15,7 @@ const outlines = {
   cancel: 'm6 6 12 12M18 6 6 18',
   key: 'M13 14a5 5 0 1 1 5 0v6h-3v-2h-2v-4Z',
   link: 'M13 5h6v6m0-6-9 9m0-8H5v13h13v-5',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   check: 'm5 12 4 4 10-10',
   more: 'M5 9h14m-7-5v10m-5 2 5 5 5-5',
   refresh: 'M20 11a8 8 0 1 0-2 6m2-6V5m0 6h-6',

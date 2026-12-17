@@ -36,4 +36,5 @@ window.musicDesktop = {
   updateMedia: media => androidBridge.postMessage(JSON.stringify({ action: 'media-state', media })),
   onMediaAction: callback => { onMediaAction = callback; },
   copyDeviceCode: code => call('copy-device-code', { code }),
+  saveDownload: (path, name) => call('save-download', { path, name }),
 };

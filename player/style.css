@@ -422,6 +422,11 @@ body { margin: 0; font-family: W95FA, 'MS Sans Serif', Tahoma, sans-serif; }
 .library .album-link { max-width: 100%; height: auto; text-align: left; color: var(--muted); white-space: normal; }
 .album-link span { min-width: 0; overflow-wrap: anywhere; }
 .library .album-link:hover { color: var(--accent); text-decoration: underline; }
+.results tbody tr.playing :is(td, small, .original-mark, .album-link, .row-play, .like-track, .track-menu-button) {
+  color: var(--selection-ink);
+}
+.results tbody tr.playing button:focus-visible { outline-color: var(--selection-ink); }
+.results tr.playing .original-mark { text-decoration: underline; }
 .list-status { margin: 11px; }
 .load-boundary { height: 1px; }
 .now-playing {

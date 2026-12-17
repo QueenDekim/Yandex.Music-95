@@ -360,6 +360,17 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
     return new URL(result.url, shellOrigin).href;
   }
 
+  async function downloadTrack(track: Track) {
+    try {
+      const path = new URL(await resolveAudio(track)).pathname;
+      const title = [track.artist, track.title].filter(Boolean).join(' - ');
+      const name = title.replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').slice(0, 100).trim();
+      await music('save-download', { path, name: (name || track.id) + '.mp3' });
+    } catch (error) {
+      setNotice(problem(error));
+    }
+  }
+
   function selectTrack(track: Track, wave?: string) {
     activeWave.current = wave;
     playbackWave.current = wave;
@@ -939,6 +950,9 @@ function Library({ music, account, audioLevel, t, connectionNotice, reconnect, d
         <List.Item aria-disabled={!trackMenu.track.available || opening}
           onClick={() => { if (trackMenu.track.available && !opening) menuAction(() => void play(trackMenu.track, trackMenu.tracks, trackMenu.source)); }}>
           <MusicIcon name="play"/>{t('Воспроизвести', 'Play')}</List.Item>
+        <List.Item aria-disabled={!trackMenu.track.available}
+          onClick={() => { if (trackMenu.track.available) menuAction(() => void downloadTrack(trackMenu.track)); }}>
+          <MusicIcon name="download"/>{t('Скачать трек', 'Download track')}</List.Item>
         <List.Item aria-disabled={!trackMenu.track.available || opening || wavePending}
           onClick={() => { if (trackMenu.track.available && !opening && !wavePending) menuAction(() => void loadWave(trackMenu.track)); }}>
           <MusicIcon name="wave"/>{t('Моя волна по треку', 'Start My Wave from track')}</List.Item>

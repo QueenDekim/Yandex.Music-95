@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
 import android.os.PersistableBundle;
+import android.provider.DocumentsContract;
 import android.view.WindowInsets;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,6 +22,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import androidx.webkit.JavaScriptReplyProxy;
@@ -33,6 +35,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
@@ -40,11 +45,14 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private static final ExecutorService downloads = Executors.newSingleThreadExecutor();
+    private static final int SAVE_TRACK = 95;
     private static String origin;
     private WebView web;
     private PlayerMedia media;
     private JavaScriptReplyProxy mediaReply;
     private volatile String deviceCode;
+    private String pendingDownload;
 
     @Override public void onCreate(Bundle state) {
         int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -163,6 +171,14 @@ public final class MainActivity extends Activity {
                         reply.postMessage(new JSONObject().put("id", payload.getInt("id")).put("value", copied).toString());
                         return;
                     }
+                    if ("save-download".equals(payload.optString("action"))) {
+                        boolean opened = chooseTrackDestination(payload.optString("path"), payload.optString("name"));
+                        JSONObject response = new JSONObject().put("id", payload.getInt("id"));
+                        if (opened) response.put("value", true);
+                        else response.put("error", downloadMessage(false));
+                        reply.postMessage(response.toString());
+                        return;
+                    }
                 } catch (org.json.JSONException ignored) { return; }
                 worker.execute(() -> {
                     String response = handleMessage(body);
@@ -182,6 +198,73 @@ public final class MainActivity extends Activity {
         }
         setContentView(layout);
         web.loadUrl(origin + "/");
+    }
+
+    private boolean chooseTrackDestination(String path, String name) {
+        if (pendingDownload != null || !hasWindowFocus()
+            || !path.matches("/api/store/yandex-music/audio/[A-Za-z0-9_-]{32}")
+            || !name.matches("[^<>:\"/\\\\|?*\\p{Cc}]{1,100}\\.mp3")) return false;
+        Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("audio/mpeg").putExtra(Intent.EXTRA_TITLE, name);
+        try {
+            startActivityForResult(pick, SAVE_TRACK);
+            pendingDownload = path;
+            return true;
+        } catch (ActivityNotFoundException ignored) {
+            return false;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != SAVE_TRACK) return;
+        String path = pendingDownload;
+        pendingDownload = null;
+        if (resultCode != RESULT_OK || path == null || data == null || data.getData() == null) return;
+        Uri destination = data.getData();
+        downloads.execute(() -> {
+            boolean saved = writeTrack(path, destination);
+            runOnUiThread(() -> Toast.makeText(this, downloadMessage(saved), Toast.LENGTH_SHORT).show());
+        });
+    }
+
+    private boolean writeTrack(String path, Uri destination) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(origin + path).openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(20000);
+            if (connection.getResponseCode() != 200 || !"audio/mpeg".equals(connection.getContentType())) {
+                throw new IOException("Track is unavailable");
+            }
+            long total = 0;
+            try (InputStream input = connection.getInputStream();
+                 OutputStream output = getContentResolver().openOutputStream(destination, "w")) {
+                if (output == null) throw new IOException("No output stream");
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                    total += count;
+                }
+            }
+            int expected = connection.getContentLength();
+            if (total == 0 || (expected >= 0 && total != expected)) throw new IOException("Incomplete track");
+            return true;
+        } catch (IOException | RuntimeException ignored) {
+            try { DocumentsContract.deleteDocument(getContentResolver(), destination); }
+            catch (IOException | RuntimeException cleanupFailed) { /* Provider may not support deletion. */ }
+            return false;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private String downloadMessage(boolean saved) {
+        boolean russian = "ru".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        return russian ? (saved ? "Трек сохранён" : "Не удалось сохранить трек")
+            : (saved ? "Track saved" : "Could not save the track");
     }
 
     private void sendMediaCommand(String action, double time) {

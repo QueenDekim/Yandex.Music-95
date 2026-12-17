@@ -73,7 +73,9 @@ try {
       if (data?.kind === 'cld:ready') {
         sendSettings();
       } else if (data?.kind === 'cld:yandex-music') {
-        const result = await window.musicDesktop.command(data.payload).catch(() => ({ error: 'Music service is unavailable' }));
+        const result = await (data.payload?.action === 'save-download'
+          ? saveDownload(data.payload) : desktop.command(data.payload).catch(() => ({ error: 'Music service is unavailable' })))
+          .catch(() => ({ error: language === 'ru' ? 'Не удалось сохранить трек' : 'Could not save the track' }));
         port.postMessage({ kind: 'cld:yandex-music-result', id: data.id, ...result });
       } else if (data?.kind === 'cld:load-state') {
         const value = await window.musicDesktop.readSetting(data.key).catch(() => undefined);
@@ -93,4 +95,19 @@ try {
   player.append(frame);
 } catch (error) {
   startup.textContent = error.message;
+}
+
+async function saveDownload({ path, name }) {
+  if (typeof path !== 'string' || !/^\/api\/store\/yandex-music\/audio\/[A-Za-z0-9_-]{32}$/.test(path)
+    || typeof name !== 'string' || !/^[^<>:"/\\|?*\p{Cc}]{1,100}\.mp3$/u.test(name)) {
+    throw new Error('Invalid track download');
+  }
+  if (desktop.saveDownload) await desktop.saveDownload(path, name);
+  else {
+    const link = document.createElement('a');
+    link.href = path;
+    link.download = name;
+    link.click();
+  }
+  return { value: true };
 }
